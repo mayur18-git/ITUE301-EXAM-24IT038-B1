@@ -5,7 +5,10 @@ const connectDB = require('./config/db');
 const requestLogger = require('./middleware/requestLogger');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
-const registerParcelListeners = require('./listeners/parcelListeners');
+
+// Register all listeners at startup
+require('./listeners/notificationListener');
+require('./listeners/parcelListeners');
 
 const authRoutes   = require('./routes/authRoutes');
 const hubRoutes    = require('./routes/hubRoutes');
@@ -16,8 +19,6 @@ const app = express();
 app.use(requestLogger);
 app.use(cors());
 app.use(express.json());
-
-registerParcelListeners();
 
 app.use('/api/v1/auth',    authRoutes);
 app.use('/api/v1/hubs',    hubRoutes);

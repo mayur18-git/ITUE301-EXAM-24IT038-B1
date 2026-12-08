@@ -1,9 +1,10 @@
 const Parcel = require('../models/Parcel');
 const Hub = require('../models/Hub');
+const Customer = require('../models/Customer');
 const calculateCharge = require('../utils/charge');
 const generateTrackingId = require('../utils/generateTrackingId');
 const asyncHandler = require('../utils/asyncHandler');
-const { parcelEmitter, PARCEL_BOOKED, PARCEL_CANCELLED, PARCEL_STATUS_UPDATED } = require('../events/parcelEvents');
+const parcelEvents = require('../events/parcelEvents');
 
 const STATUS_FLOW = ['booked', 'in-transit', 'out-for-delivery', 'delivered'];
 
@@ -28,7 +29,15 @@ const bookParcel = asyncHandler(async (req, res) => {
     charge,
   });
 
-  parcelEmitter.emit(PARCEL_BOOKED, parcel);
+  // Fetch email for notification — do NOT await the emit
+  Customer.findById(req.user.id).select('email').then((customer) => {
+    parcelEvents.emit('parcel-booked', {
+      trackingId: parcel.trackingId,
+      destinationCity: parcel.destinationCity,
+      email: customer ? customer.email : 'unknown',
+    });
+  });
+
   res.status(201).json({ success: true, trackingId: parcel.trackingId, parcel });
 });
 
@@ -52,7 +61,7 @@ const cancelParcel = asyncHandler(async (req, res) => {
 
   parcel.status = 'cancelled';
   await parcel.save();
-  parcelEmitter.emit(PARCEL_CANCELLED, parcel);
+  parcelEvents.emit('parcel-cancelled', { trackingId: parcel.trackingId });
   res.status(200).json({ success: true, parcel });
 });
 
@@ -77,7 +86,7 @@ const updateStatus = asyncHandler(async (req, res) => {
 
   parcel.status = status;
   await parcel.save();
-  parcelEmitter.emit(PARCEL_STATUS_UPDATED, parcel);
+  parcelEvents.emit('parcel-status-updated', { trackingId: parcel.trackingId, status: parcel.status });
   res.status(200).json({ success: true, parcel });
 });
 
