@@ -28,7 +28,10 @@ export default function LoginPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || 'Something went wrong');
-      login(data.customer ?? data.name ?? email, data.token, data.role ?? 'customer');
+
+      const customerName = data.customer?.name ?? data.customer ?? name ?? email;
+      const customerRole = data.customer?.role ?? data.role ?? 'customer';
+      login(customerName, data.token, customerRole);
       navigate('/my-parcels');
     } catch (err) {
       setError(err.message);
