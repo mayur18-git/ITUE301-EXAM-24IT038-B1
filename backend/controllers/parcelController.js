@@ -11,7 +11,7 @@ const bookParcel = async (req, res, next) => {
 
     const parcel = await Parcel.create({
       trackingId,
-      customerId: req.user._id,
+      customerId: req.user.id,
       originHubId: originHub,
       destinationCity,
       weightKg,
@@ -20,7 +20,7 @@ const bookParcel = async (req, res, next) => {
     });
 
     parcelEmitter.emit(PARCEL_BOOKED, parcel);
-    res.status(201).json({ trackingId: parcel.trackingId, parcel });
+    res.status(201).json({ success: true, trackingId: parcel.trackingId, parcel });
   } catch (err) {
     next(err);
   }
@@ -28,10 +28,10 @@ const bookParcel = async (req, res, next) => {
 
 const getMyParcels = async (req, res, next) => {
   try {
-    const parcels = await Parcel.find({ customerId: req.user._id })
+    const parcels = await Parcel.find({ customerId: req.user.id })
       .populate('originHubId', 'name city')
       .sort({ createdAt: -1 });
-    res.json({ parcels });
+    res.status(200).json({ success: true, parcels });
   } catch (err) {
     next(err);
   }
@@ -39,15 +39,15 @@ const getMyParcels = async (req, res, next) => {
 
 const cancelParcel = async (req, res, next) => {
   try {
-    const parcel = await Parcel.findOne({ _id: req.params.id, customerId: req.user._id });
-    if (!parcel) return res.status(404).json({ message: 'Parcel not found' });
+    const parcel = await Parcel.findOne({ _id: req.params.id, customerId: req.user.id });
+    if (!parcel) return res.status(404).json({ success: false, message: 'Parcel not found' });
     if (parcel.status !== 'booked') {
-      return res.status(400).json({ message: 'Only booked parcels can be cancelled' });
+      return res.status(400).json({ success: false, message: 'Only booked parcels can be cancelled' });
     }
     parcel.status = 'cancelled';
     await parcel.save();
     parcelEmitter.emit(PARCEL_CANCELLED, parcel);
-    res.json({ parcel });
+    res.status(200).json({ success: true, parcel });
   } catch (err) {
     next(err);
   }
@@ -61,9 +61,9 @@ const updateStatus = async (req, res, next) => {
       { status },
       { new: true, runValidators: true }
     );
-    if (!parcel) return res.status(404).json({ message: 'Parcel not found' });
+    if (!parcel) return res.status(404).json({ success: false, message: 'Parcel not found' });
     parcelEmitter.emit(PARCEL_STATUS_UPDATED, parcel);
-    res.json({ parcel });
+    res.status(200).json({ success: true, parcel });
   } catch (err) {
     next(err);
   }
