@@ -1,7 +1,6 @@
 const generateTrackingId = () => {
-  const ts = Date.now().toString(36).toUpperCase();
-  const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
-  return `SP-${ts}-${rand}`;
+  const rand = Math.floor(1000 + Math.random() * 9000);
+  return `SP${Date.now()}${rand}`;
 };
 
 module.exports = generateTrackingId;
