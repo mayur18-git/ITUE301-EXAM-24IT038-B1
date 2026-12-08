@@ -6,9 +6,11 @@ const validateParcel = (req, res, next) => {
   if (!destinationCity || typeof destinationCity !== 'string' || !destinationCity.trim()) {
     return res.status(400).json({ success: false, message: 'destinationCity must be a non-empty string' });
   }
-  if (typeof weightKg !== 'number' || isNaN(weightKg)) {
+  const parsedWeight = parseFloat(weightKg);
+  if (isNaN(parsedWeight) || parsedWeight <= 0) {
     return res.status(400).json({ success: false, message: 'weightKg must be a number' });
   }
+  req.body.weightKg = parsedWeight;
   if (!VALID_SERVICE_TYPES.includes(serviceType)) {
     return res.status(400).json({ success: false, message: 'serviceType must be standard or express' });
   }
