@@ -22,7 +22,7 @@ export default function BookParcelPage() {
     fetch(`${API}/api/v1/hubs`)
       .then(r => r.json())
       .then(data => {
-        const operational = (data.hubs ?? data).filter(h => h.status === 'operational');
+        const operational = (data.hubs ?? data).filter(h => h.isOperational === true);
         setHubs(operational);
         if (operational.length) setOriginHub(operational[0]._id);
       })
@@ -46,7 +46,7 @@ export default function BookParcelPage() {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ originHub, destinationCity, weightKg: weight, serviceType }),
+        body: JSON.stringify({ originHubId: originHub, destinationCity, weightKg: weight, serviceType }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || 'Booking failed');
