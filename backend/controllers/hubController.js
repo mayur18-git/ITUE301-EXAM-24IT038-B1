@@ -1,34 +1,31 @@
-const NodeCache = require('node-cache');
 const Hub = require('../models/Hub');
+const cache = require('../utils/cache');
+const asyncHandler = require('../utils/asyncHandler');
 
-const cache = new NodeCache({ stdTTL: 300 });
+const CACHE_KEY = 'hubs:all';
 
-const getHubs = async (req, res, next) => {
-  try {
-    const cached = cache.get('hubs');
-    if (cached) return res.status(200).json({ success: true, hubs: cached });
-
-    const hubs = await Hub.find();
-    cache.set('hubs', hubs);
-    res.status(200).json({ success: true, hubs });
-  } catch (err) {
-    next(err);
+const getHubs = asyncHandler(async (req, res) => {
+  const cached = cache.get(CACHE_KEY);
+  if (cached) {
+    res.setHeader('X-Cache', 'HIT');
+    return res.status(200).json({ success: true, hubs: cached });
   }
-};
 
-const toggleHub = async (req, res, next) => {
-  try {
-    const hub = await Hub.findById(req.params.id);
-    if (!hub) return res.status(404).json({ success: false, message: 'Hub not found' });
+  const hubs = await Hub.find();
+  cache.set(CACHE_KEY, hubs);
+  res.setHeader('X-Cache', 'MISS');
+  res.status(200).json({ success: true, hubs });
+});
 
-    hub.isOperational = !hub.isOperational;
-    await hub.save();
-    cache.del('hubs');
+const toggleHub = asyncHandler(async (req, res) => {
+  const hub = await Hub.findById(req.params.id);
+  if (!hub) return res.status(404).json({ success: false, message: 'Hub not found' });
 
-    res.status(200).json({ success: true, hub });
-  } catch (err) {
-    next(err);
-  }
-};
+  hub.isOperational = !hub.isOperational;
+  await hub.save();
+  cache.del(CACHE_KEY);
+
+  res.status(200).json({ success: true, hub });
+});
 
 module.exports = { getHubs, toggleHub };
